@@ -12,6 +12,7 @@
     <string name="ext_installed">المثبتة والمستوردة</string>
     <string name="ext_available">الكتالوج — غير موجودة بين الإضافات المحلية المرئية</string>
     <string name="ext_catalog_unknown">الكتالوج — حالة التثبيت غير معروفة</string>
+    <string name="ext_details_local">ملف APK هذا مثبت أو مستورد في Koorix بالفعل. لا يستطيع Koorix استخدام الإضافة بعد.</string>
     <string name="ext_details_notice">يمكنك طلب تثبيت ملف APK بواسطة Android. لا يستطيع Koorix استخدام الإضافة بعد.</string>
     <string name="ext_details_unavailable">لا يمكن تجهيز APK عند عدم توفر الكتالوج أو حالة التطبيقات المثبتة. لا يستطيع Koorix استخدام الإضافة بعد.</string>
     <string name="ext_open_site">فتح الموقع</string>

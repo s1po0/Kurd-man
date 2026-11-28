@@ -12,6 +12,7 @@
     <string name="ext_installed">دامەزراوەکان و فایلە زیادکراوەکان</string>
     <string name="ext_available">کۆگا — لە ئەکستەنشنە ناوخۆییە دیارەکاندا نەدۆزرانەوە</string>
     <string name="ext_catalog_unknown">کۆگا — دۆخی دامەزراندن نەزانراوە</string>
+    <string name="ext_details_local">ئەم APKە پێشتر دامەزراوە یان لە Koorix زیاد کراوە. Koorix هێشتا ناتوانێت ئەکستەنشنەکە بەکاربهێنێت.</string>
     <string name="ext_details_notice">دەتوانیت داوا لە Android بکەیت ئەم APKە دابمەزرێنێت. Koorix هێشتا ناتوانێت ئەکستەنشنەکە بەکاربهێنێت.</string>
     <string name="ext_details_unavailable">تا کۆگا یان دۆخی دامەزراوەکان نەزانراوە، ئەم APKە ئامادە ناکرێت. Koorix هێشتا ناتوانێت ئەکستەنشنەکە بەکاربهێنێت.</string>
     <string name="ext_open_site">کردنەوەی ماڵپەڕ</string>

@@ -127,8 +127,13 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
         adapter.notifyDataSetChanged();
     }
     private void showDetails(ExtensionLibrarySections.Row row){
-        boolean canPrepare=inventoryKnown&&row.catalogEntry!=null&&storeSigner!=null;
-        StringBuilder message=new StringBuilder(getString(canPrepare?R.string.ext_details_notice:R.string.ext_details_unavailable));
+        // A known local APK is not a request to install or download another copy.
+        // This does not imply Koorix can execute it, or that a same-name store
+        // entry has the same signer. Mihon's private inventory is not visible.
+        boolean canPrepare=!row.installed&&inventoryKnown&&row.catalogEntry!=null&&storeSigner!=null;
+        int details=row.installed?R.string.ext_details_local:
+                (canPrepare?R.string.ext_details_notice:R.string.ext_details_unavailable);
+        StringBuilder message=new StringBuilder(getString(details));
         if(row.imported)message.append('\n').append(getString(R.string.ext_imported_details));
         if(row.catalogEntry!=null){
             for(ExtensionStoreIndex.Source source:row.catalogEntry.sources){

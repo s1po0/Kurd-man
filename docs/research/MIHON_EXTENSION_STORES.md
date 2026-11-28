@@ -221,6 +221,27 @@ the imported item appears there. The driver direction was corrected in
 Android TLS probe failed DNS resolution before the app driver started. Neither
 run executed extension code or establishes source compatibility or safety.
 
+## Mihon private versus shared extensions
+
+The owner reported that extensions already in Mihon still appear as needing a
+new download in Koorix. At Mihon revision `f8e30a86086020aaee1e89a9d015373b1a4ff026`,
+`ExtensionLoader` explicitly distinguishes system-installed shared extensions
+from private files in the owning app's `filesDir/exts`. Its source says private
+extensions are not shared with other apps. Mihon's manifest has deep links for
+adding an extension store, but no documented source-execution IPC was identified
+in that inspection. A separate Koorix process cannot infer private Mihon
+inventory just from the catalog or matching names. Android's system package
+inventory, enabled in the Koorix flavor by `QUERY_ALL_PACKAGES`, covers only
+visible system-installed packages, not those private files. It must not be used
+to declare Mihon's private extensions absent.
+
+The unreleased Koorix change following the owner's report suppresses the
+prepare/download action for APKs actually known to Koorix as system-installed
+or imported. Catalog-only entries remain uncertain, including entries that may
+exist privately in Mihon. The change does not access Mihon's private storage,
+does not launch extensions, and does not solve the owner's request for opening
+sources directly. Importing or installing a second APK alone is not a runtime.
+
 ## Remaining acceptance gates
 
 - Review a compatible Mihon source API and host dependency/license strategy;

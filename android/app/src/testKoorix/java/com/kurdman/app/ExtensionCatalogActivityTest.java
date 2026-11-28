@@ -74,6 +74,20 @@ public class ExtensionCatalogActivityTest {
             assertTrue(importedPosition>0);list.performItemClick(a.getView(importedPosition,null,list),importedPosition,importedPosition);
             androidx.appcompat.app.AlertDialog dialog=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertTrue(((TextView)dialog.findViewById(android.R.id.message)).getText().toString().contains(activity.getString(R.string.ext_imported_details)));
+            assertEquals(activity.getString(android.R.string.ok),dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().toString());
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+            assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
+        }finally{controller.pause().stop().destroy();}
+    }
+    @Test public void installedApkIsNotOfferedForDownloadAgain()throws Exception {
+        org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
+        try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
+            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            androidx.appcompat.app.AlertDialog dialog=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertTrue(((TextView)dialog.findViewById(android.R.id.message)).getText().toString().contains(activity.getString(R.string.ext_details_local)));
+            assertEquals(activity.getString(android.R.string.ok),dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().toString());
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+            assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
         }finally{controller.pause().stop().destroy();}
     }
     @Test public void sourceWebsiteOpensOnlyStaticReaderWithoutRunningExtension()throws Exception {
@@ -98,7 +112,7 @@ public class ExtensionCatalogActivityTest {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
         try{
             FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
-            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            list.performItemClick(list.getAdapter().getView(3,null,list),3,3);
             androidx.appcompat.app.AlertDialog details=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertEquals(activity.getString(R.string.ext_prepare),details.getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().toString());
             details.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
