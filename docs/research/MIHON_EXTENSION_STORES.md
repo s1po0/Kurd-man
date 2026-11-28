@@ -263,6 +263,18 @@ server-supplied error text. JavaScript, site verification and actual compatible
 extension execution remain unsupported; no source-to-chapter translation on
 this site has been established.
 
+The owner then clarified that all their sources fail, not just one. Hosted
+no-emulator diagnostic `46151613137` used the same static transport against
+fixed public homepages: the MDN control loaded; Asura and AchyManga returned
+403; Comico returned 523; King of Shojo loaded with extraction capped at 200
+links. These are runner results, not the phone's HTTP status or a chapter or
+translation test. The static reader cannot replace the Mihon extension runtime,
+site verification or JavaScript. No automatic fallback, bypass or weakened
+private-network checks was introduced. In run `46151271280`, a reader test
+also exposed a race in the test: after the address-retention fix, the address
+changes at navigation start, not completion. Waiting for the actual load to
+finish corrected that test in `ee37cde`; run `46151613137` passed 427 JVM tests.
+
 ## Remaining acceptance gates
 
 - Review a compatible Mihon source API and host dependency/license strategy;
