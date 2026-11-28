@@ -37,9 +37,9 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
     private TextView status;
     private ActivityResultLauncher<Intent> reader;
     private EditText search;
-    private Button refresh;
+    private Button refresh,localTab,otherTab;
     private BaseAdapter adapter;
-    private boolean inventoryKnown=false, storeKnown=false, loading=false, installerLaunched=false;
+    private boolean inventoryKnown=false, storeKnown=false, loading=false, installerLaunched=false,showLocal=true;
     private String storeSigner;
     private int generation;
     private static final class Item {
@@ -48,6 +48,7 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
     }
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
+        if(state!=null)showLocal=state.getBoolean("extension.showLocal",true);
         reader=registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),result->{
             if(result.getResultCode()==RESULT_OK&&result.getData()!=null){setResult(RESULT_OK,result.getData());finish();}
         });
@@ -65,6 +66,11 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
         search=new EditText(this);search.setId(R.id.extensionCatalogSearch);search.setSingleLine(true);search.setTextSize(16);search.setHint(R.string.ext_search);search.setContentDescription(getString(R.string.ext_search));
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){render();}public void afterTextChanged(Editable e){}});
         root.addView(search,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout tabs=new LinearLayout(this);tabs.setOrientation(LinearLayout.HORIZONTAL);
+        localTab=new Button(this,null,0);localTab.setId(R.id.extensionLocalTab);localTab.setText(R.string.ext_local_tab);
+        otherTab=new Button(this,null,0);otherTab.setId(R.id.extensionOtherTab);otherTab.setText(R.string.ext_other_tab);
+        localTab.setOnClickListener(v->{showLocal=true;render();});otherTab.setOnClickListener(v->{showLocal=false;render();});
+        tabs.addView(localTab,new LinearLayout.LayoutParams(0,-2,1));tabs.addView(otherTab,new LinearLayout.LayoutParams(0,-2,1));root.addView(tabs);
         status=new TextView(this);status.setId(R.id.extensionCatalogStatus);status.setTextColor(getColor(R.color.text_secondary));status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);status.setPadding(0,KoorixDesign.dp(this,8),0,KoorixDesign.dp(this,8));root.addView(status);
         ListView list=new ListView(this);list.setId(R.id.extensionCatalogList);list.setDividerHeight(KoorixDesign.dp(this,4));
         adapter=new BaseAdapter(){
@@ -124,8 +130,16 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
     private void render(){
         if(adapter==null||search==null)return;
         items.clear();ExtensionLibrarySections sections=ExtensionLibrarySections.build(local,catalog,search.getText().toString());
-        if(!sections.installed.isEmpty()){items.add(new Item(R.string.ext_installed,null));for(ExtensionLibrarySections.Row row:sections.installed)items.add(new Item(0,row));}
-        if(!sections.available.isEmpty()){items.add(new Item(inventoryKnown?R.string.ext_available:R.string.ext_catalog_unknown,null));for(ExtensionLibrarySections.Row row:sections.available)items.add(new Item(0,row));}
+        localTab.setSelected(showLocal);otherTab.setSelected(!showLocal);
+        KoorixDesign.primary(localTab,showLocal);KoorixDesign.primary(otherTab,!showLocal);
+        if(showLocal&&!sections.installed.isEmpty()){items.add(new Item(R.string.ext_installed,null));for(ExtensionLibrarySections.Row row:sections.installed)items.add(new Item(0,row));}
+        if(!showLocal&&!sections.available.isEmpty()){items.add(new Item(inventoryKnown?R.string.ext_available:R.string.ext_catalog_unknown,null));for(ExtensionLibrarySections.Row row:sections.available)items.add(new Item(0,row));}
+        if(!loading){
+            if(!inventoryKnown)status.setText(R.string.ext_inventory_unavailable);
+            else if(!storeKnown)status.setText(R.string.ext_store_unavailable);
+            else if(showLocal&&local.isEmpty())status.setText(R.string.ext_no_local);
+            else status.setText(R.string.ext_ready);
+        }
         adapter.notifyDataSetChanged();
     }
     private void showDetails(ExtensionLibrarySections.Row row){
@@ -223,6 +237,7 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
             });
         });
     }
+    @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("extension.showLocal",showLocal);super.onSaveInstanceState(out);}
     @Override protected void onResume(){super.onResume();if(installerLaunched){installerLaunched=false;load();}}
     @Override protected void onDestroy(){generation++;io.shutdownNow();super.onDestroy();}
 }

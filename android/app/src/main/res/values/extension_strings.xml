@@ -8,7 +8,10 @@
     <string name="ext_browser_unavailable">نەتوانرا وێبگەڕ بۆ ئەم ماڵپەڕە بکرێتەوە.</string>
     <string name="ext_search">گەڕان بە ناوی سایت یان ئەکستەنشن</string>
     <string name="ext_loading">لیستەکە بار دەکرێت…</string>
-    <string name="ext_ready">دامەزراوەکان و فایلە زیادکراوەکان لە سەرەوەن؛ ئەمە بە مانای متمانەپێکراوبوون نییە.</string>
+    <string name="ext_ready">دامەزراندن یان زیادکردن بە مانای متمانەپێکراوبوون نییە.</string>
+    <string name="ext_local_tab">ئەکستنشنەکانم</string>
+    <string name="ext_other_tab">سەرچاوەکانی تر</string>
+    <string name="ext_no_local">هیچ ئەکستنشنێکی دامەزراوی سیستەم یان زیادکراو نەدۆزرایەوە. ئەکستنشنە تایبەتەکانی Mihon لێرە نادیارن.</string>
     <string name="ext_inventory_unavailable">پشکنینی هەندێک ئەکستەنشنی ناوخۆیی سەرکەوتوو نەبوو؛ لیستەکە ڕەنگە تەواو نەبێت.</string>
     <string name="ext_store_unavailable">کۆگاکە بار نەبوو؛ ئەکستەنشنە ناوخۆییە دیارەکان هەر پیشان دەدرێن.</string>
     <string name="ext_installed">دامەزراوەکان و فایلە زیادکراوەکان</string>

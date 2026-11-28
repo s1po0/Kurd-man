@@ -70,24 +70,34 @@ public class ExtensionCatalogActivityTest {
     private static void longPress(ListView list,int position){
         assertTrue(list.getOnItemLongClickListener().onItemLongClick(list,list.getAdapter().getView(position,null,list),position,position));
     }
-    @Test public void installedSectionPrecedesAvailableAndSearchKeepsItFirst()throws Exception {
+    @Test public void installedAndOtherSourcesAreSeparateAndSearchWorksInBoth()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
         try{
             FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);
-            awaitItems(list,4);
-            ListAdapter a=list.getAdapter();
+            awaitItems(list,2);ListAdapter a=list.getAdapter();
+            assertTrue(activity.findViewById(R.id.extensionLocalTab).isSelected());
             assertEquals(activity.getString(R.string.ext_installed),((TextView)a.getView(0,null,list)).getText().toString());
             assertEquals("Installed test",((TextView)a.getView(1,null,list)).getText().toString());
-            assertEquals(activity.getString(R.string.ext_available),((TextView)a.getView(2,null,list)).getText().toString());
-            EditText search=activity.findViewById(R.id.extensionCatalogSearch);search.setText("First site");
-            assertEquals(4,a.getCount());assertEquals("Installed test",((TextView)a.getView(1,null,list)).getText().toString());
-            search.setText("org.example.available");assertEquals(2,a.getCount());
+            EditText search=activity.findViewById(R.id.extensionCatalogSearch);search.setText("org.example.available");
+            assertEquals(0,a.getCount());activity.findViewById(R.id.extensionOtherTab).performClick();
+            assertTrue(activity.findViewById(R.id.extensionOtherTab).isSelected());assertEquals(2,a.getCount());
             assertEquals(activity.getString(R.string.ext_available),((TextView)a.getView(0,null,list)).getText().toString());
+            search.setText("Installed test");assertEquals(0,a.getCount());
+            activity.findViewById(R.id.extensionLocalTab).performClick();assertEquals(2,a.getCount());
+            assertEquals("Installed test",((TextView)a.getView(1,null,list)).getText().toString());
+        }finally{controller.pause().stop().destroy();}
+    }
+    @Test public void emptyLocalSectionDoesNotClaimMihonPrivateExtensionsAreAbsent()throws Exception {
+        org.robolectric.android.controller.ActivityController<SingleSite> controller=Robolectric.buildActivity(SingleSite.class).setup();
+        try{SingleSite activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);
+            activity.findViewById(R.id.extensionOtherTab).performClick();awaitItems(list,2);
+            activity.findViewById(R.id.extensionLocalTab).performClick();assertEquals(0,list.getAdapter().getCount());
+            assertEquals(activity.getString(R.string.ext_no_local),((TextView)activity.findViewById(R.id.extensionCatalogStatus)).getText().toString());
         }finally{controller.pause().stop().destroy();}
     }
     @Test public void singleSiteOpensActualBrowserWithoutInstallerOrExtraDialog()throws Exception {
         org.robolectric.android.controller.ActivityController<SingleSite> controller=Robolectric.buildActivity(SingleSite.class).setup();
-        try{SingleSite activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
+        try{SingleSite activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);activity.findViewById(R.id.extensionOtherTab).performClick();awaitItems(list,2);
             list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
             android.content.Intent intent=Shadows.shadowOf(activity).getNextStartedActivity();assertNotNull(intent);
             assertEquals("https://example.org",intent.getDataString());
@@ -98,7 +108,7 @@ public class ExtensionCatalogActivityTest {
     }
     @Test public void multipleSitesOfferChoiceThenOpenBrowser()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
-        try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
+        try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
             list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
             androidx.appcompat.app.AlertDialog dialog=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertEquals(2,dialog.getListView().getCount());
@@ -110,7 +120,7 @@ public class ExtensionCatalogActivityTest {
     }
     @Test public void unsafeOrUnavailableSiteDoesNotLaunchAnIntent()throws Exception {
         org.robolectric.android.controller.ActivityController<UnsafeSite> controller=Robolectric.buildActivity(UnsafeSite.class).setup();
-        try{UnsafeSite activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
+        try{UnsafeSite activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);activity.findViewById(R.id.extensionOtherTab).performClick();awaitItems(list,2);
             list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
             assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
             assertEquals(activity.getString(R.string.ext_site_unavailable),((TextView)activity.findViewById(R.id.extensionCatalogStatus)).getText().toString());
@@ -131,7 +141,7 @@ public class ExtensionCatalogActivityTest {
     }
     @Test public void installedApkIsNotOfferedForDownloadAgain()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
-        try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
+        try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
             longPress(list,1);
             androidx.appcompat.app.AlertDialog dialog=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertTrue(((TextView)dialog.findViewById(android.R.id.message)).getText().toString().contains(activity.getString(R.string.ext_details_local)));
@@ -142,7 +152,7 @@ public class ExtensionCatalogActivityTest {
     }
     @Test public void sourceWebsiteOpensOnlyStaticReaderWithoutRunningExtension()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
-        try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
+        try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
             longPress(list,1);
             androidx.appcompat.app.AlertDialog details=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertEquals(activity.getString(R.string.ext_open_site),details.getButton(android.content.DialogInterface.BUTTON_NEUTRAL).getText().toString());
@@ -161,8 +171,8 @@ public class ExtensionCatalogActivityTest {
     @Test public void signerMustBeExplicitlyApprovedBeforeAnyInstallerHandoff()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
         try{
-            FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
-            longPress(list,3);
+            FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
+            activity.findViewById(R.id.extensionOtherTab).performClick();longPress(list,1);
             androidx.appcompat.app.AlertDialog details=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertEquals(activity.getString(R.string.ext_prepare),details.getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().toString());
             details.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
@@ -185,7 +195,7 @@ public class ExtensionCatalogActivityTest {
     @Test public void unknownInventoryIsNotMislabelledAsNotInstalled()throws Exception {
         org.robolectric.android.controller.ActivityController<InventoryUnavailable> controller=Robolectric.buildActivity(InventoryUnavailable.class).setup();
         try{
-            InventoryUnavailable activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,3);
+            InventoryUnavailable activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);activity.findViewById(R.id.extensionOtherTab).performClick();awaitItems(list,3);
             assertEquals(activity.getString(R.string.ext_inventory_unavailable),((TextView)activity.findViewById(R.id.extensionCatalogStatus)).getText().toString());
             assertEquals(activity.getString(R.string.ext_catalog_unknown),((TextView)list.getAdapter().getView(0,null,list)).getText().toString());
             longPress(list,1);

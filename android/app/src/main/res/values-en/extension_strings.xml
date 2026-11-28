@@ -8,7 +8,10 @@
     <string name="ext_browser_unavailable">Could not open a browser for this website.</string>
     <string name="ext_search">Search sites or extensions</string>
     <string name="ext_loading">Loading catalog…</string>
-    <string name="ext_ready">Installed apps and imported APKs appear first; neither means trusted.</string>
+    <string name="ext_ready">Installed or imported does not mean trusted.</string>
+    <string name="ext_local_tab">My extensions</string>
+    <string name="ext_other_tab">Other sources</string>
+    <string name="ext_no_local">No system-installed or imported extensions found. Mihon’s private extensions are not visible here.</string>
     <string name="ext_inventory_unavailable">Some local extensions could not be checked; the list may be incomplete.</string>
     <string name="ext_store_unavailable">The store could not load; visible local extensions are still shown.</string>
     <string name="ext_installed">Installed and imported</string>

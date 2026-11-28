@@ -8,7 +8,10 @@
     <string name="ext_browser_unavailable">تعذر فتح متصفح لهذا الموقع.</string>
     <string name="ext_search">البحث عن المواقع أو الإضافات</string>
     <string name="ext_loading">جارٍ تحميل القائمة…</string>
-    <string name="ext_ready">تظهر التطبيقات المثبتة والملفات المستوردة أولاً؛ لا يعني ذلك أنها موثوقة.</string>
+    <string name="ext_ready">التثبيت أو الاستيراد لا يعني أن الإضافة موثوقة.</string>
+    <string name="ext_local_tab">إضافاتي</string>
+    <string name="ext_other_tab">مصادر أخرى</string>
+    <string name="ext_no_local">لم تُعثر إضافات مثبتة في النظام أو مستوردة. إضافات Mihon الخاصة لا تظهر هنا.</string>
     <string name="ext_inventory_unavailable">تعذر فحص بعض الإضافات المحلية؛ قد تكون القائمة غير مكتملة.</string>
     <string name="ext_store_unavailable">تعذر تحميل المتجر؛ تظل الإضافات المحلية المرئية ظاهرة.</string>
     <string name="ext_installed">المثبتة والمستوردة</string>

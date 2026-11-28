@@ -4,4 +4,6 @@
     <item name="extensionCatalogStatus" type="id" />
     <item name="extensionCatalogList" type="id" />
     <item name="extensionCatalogRefresh" type="id" />
+    <item name="extensionLocalTab" type="id" />
+    <item name="extensionOtherTab" type="id" />
 </resources>
