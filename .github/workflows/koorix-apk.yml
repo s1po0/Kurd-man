@@ -202,7 +202,7 @@ jobs:
           java -cp "$JSOUP:$RUNNER_TEMP/koorix-static-probe" com.kurdman.app.StaticWebPublicProbe
           echo '::notice::Static public fixture checked; no Android/device, private-network isolation or translation quality acceptance'
 
-      - name: Diagnose fixed public Asura homepage without Android
+      - name: Diagnose fixed public source homepages without Android
         if: contains(github.event.head_commit.message, '[asura-static-qa]')
         run: |
           mkdir -p "$RUNNER_TEMP/koorix-asura-probe"
