@@ -106,7 +106,7 @@ public class StaticWebReaderActivityTest {
             waitFor(()->list.getAdapter().getCount()==2);assertEquals("Next chapter",((android.widget.TextView)list.getAdapter().getView(0,null,list)).getText().toString());
             android.widget.CheckBox image=list.getAdapter().getView(1,null,list).findViewById(R.id.staticWebImageSelect);assertTrue(image.isChecked());image.setChecked(false);
             assertFalse(activity.findViewById(R.id.webReaderTranslate).isEnabled());image.setChecked(true);assertTrue(activity.findViewById(R.id.webReaderTranslate).isEnabled());
-            list.performItemClick(list.getAdapter().getView(0,null,list),0,0);waitFor(()->address.getText().toString().equals("https://example.org/next"));
+            list.performItemClick(list.getAdapter().getView(0,null,list),0,0);waitFor(()->address.getText().toString().equals("https://example.org/next")&&!activity.findViewById(R.id.webReaderStop).isEnabled());
             activity.onBackPressed();assertEquals("https://example.org/start",address.getText().toString());
             Button translate=activity.findViewById(R.id.webReaderTranslate);assertTrue(translate.isEnabled());translate.performClick();waitFor(activity::isFinishing);
             android.content.Intent result=Shadows.shadowOf(activity).getResultIntent();assertNotNull(result);
@@ -149,11 +149,11 @@ public class StaticWebReaderActivityTest {
         android.content.Intent input=new android.content.Intent().putExtra(StaticWebReaderActivity.EXTRA_START_URL,"https://example.org/source");
         org.robolectric.android.controller.ActivityController<ChapterReader> controller=Robolectric.buildActivity(ChapterReader.class,input).setup();
         try{ChapterReader activity=controller.get();ListView list=activity.findViewById(R.id.staticWebLinks);EditText address=activity.findViewById(R.id.webReaderAddress);
-            waitFor(()->address.getText().toString().endsWith("/source")&&list.getAdapter().getCount()==1);
+            waitFor(()->address.getText().toString().endsWith("/source")&&!activity.findViewById(R.id.webReaderStop).isEnabled()&&list.getAdapter().getCount()==1);
             list.performItemClick(list.getAdapter().getView(0,null,list),0,0);
-            waitFor(()->address.getText().toString().endsWith("/title"));
+            waitFor(()->address.getText().toString().endsWith("/title")&&!activity.findViewById(R.id.webReaderStop).isEnabled());
             list.performItemClick(list.getAdapter().getView(0,null,list),0,0);
-            waitFor(()->address.getText().toString().endsWith("/chapter")&&list.getAdapter().getCount()==2);
+            waitFor(()->address.getText().toString().endsWith("/chapter")&&!activity.findViewById(R.id.webReaderStop).isEnabled()&&list.getAdapter().getCount()==2);
             android.widget.CheckBox first=list.getAdapter().getView(0,null,list).findViewById(R.id.staticWebImageSelect);
             assertTrue(first.isChecked());first.setChecked(false);
             activity.findViewById(R.id.webReaderTranslate).performClick();waitFor(activity::isFinishing);
