@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="static_web_notice">Static reader: pages requiring JavaScript, sign-in, or site-specific features may not work. No scripts or automatic page resources are loaded.</string>
+    <string name="static_web_access_blocked">The site refused this request or requires sign-in or verification. The simple reader cannot complete it.</string>
+    <string name="static_web_dns_failed">Could not find this site. Check its address and your internet connection.</string>
+    <string name="static_web_timeout">The site did not respond in time. Try again later.</string>
     <string name="static_web_summary">%1$s\nImages: %2$d • Links: %3$d</string>
     <string name="static_web_no_images">No images found on this page. Choose a link to open a chapter.</string>
     <string name="static_web_ready">Choose a link or translate the images found on this page. All are selected; you can exclude unwanted images.</string>

@@ -45,6 +45,11 @@ public class PinnedHttpsClientTest {
         PinnedHttpsClient.Response b=parse("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhe\r\n3;foo=bar\r\nllo\r\n0\r\n\r\n",5);
         assertEquals("hello",new String(b.body,StandardCharsets.US_ASCII));
     }
+    @Test public void rejectedHttpStatusContainsOnlyNumericStatusAndNeverServerBody() throws Exception {
+        try{parse("HTTP/1.1 403 private reason\r\nContent-Type: text/html\r\n\r\nprivate body",1024);fail();}
+        catch(PinnedHttpsClient.HttpStatusException expected){assertEquals(403,expected.status);assertEquals("HTTP status 403",expected.getMessage());}
+        rejected("HTTP/1.1 999 invalid\r\n\r\n",10);
+    }
     @Test public void refusesRedirectCompressionAndAmbiguousFraming() throws Exception {
         rejected("HTTP/1.1 302 Found\r\nLocation: https://example.org/\r\n\r\n",10);
         rejected("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Encoding: gzip\r\n\r\nx",10);

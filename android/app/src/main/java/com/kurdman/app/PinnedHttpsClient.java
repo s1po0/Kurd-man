@@ -38,6 +38,11 @@ final class PinnedHttpsClient {
         Response(int status,String type,byte[] data,String location,String finalUrl){this.status=status;this.contentType=type;this.body=data;this.location=location;this.finalUrl=finalUrl;}
     }
     private PinnedHttpsClient() { }
+    /** Only the numeric response status is retained; no server text or body. */
+    static final class HttpStatusException extends IOException {
+        final int status;
+        HttpStatusException(int status){super("HTTP status "+status);this.status=status;}
+    }
 
     /** Closing an attached socket interrupts a blocked read/handshake. DNS or
      * a connect in progress may outlive cancellation; callers must bound the
@@ -166,8 +171,9 @@ final class PinnedHttpsClient {
         if(input==null||limit<1||limit>MAX_BODY)throw new IOException("Invalid response limit");
         int[] budget={0};
         String statusLine=line(input,budget);
-        if(!statusLine.matches("HTTP/1\\.[01] (200|301|302|303|307|308)(?: .*)?"))throw new IOException("Unsupported HTTP status");
+        if(!statusLine.matches("HTTP/1\\.[01] [1-5][0-9]{2}(?: .*)?"))throw new IOException("Invalid HTTP status line");
         int status=Integer.parseInt(statusLine.substring(9,12));
+        if(status!=200&&status!=301&&status!=302&&status!=303&&status!=307&&status!=308)throw new HttpStatusException(status);
         if(status!=200&&!allowRedirect)throw new IOException("Redirect unsupported");
         String contentType=null,transfer=null,encoding=null,location=null;
         long contentLength=-1;int count=0;

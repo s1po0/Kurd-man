@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="static_web_notice">خوێنەری سادە: پەڕەکانی پێویستیان بە JavaScript، چوونەژوورەوە یان تایبەتمەندیی تایبەتی ماڵپەڕ هەیە لەوانەیە کار نەکەن. هیچ سکریپت یان سەرچاوەیەکی پەڕە بەخۆکار بار ناکرێت.</string>
+    <string name="static_web_access_blocked">ماڵپەڕەکە داواکەی ڕەت کردەوە یان پێویستی بە چوونەژوورەوە یان پشتڕاستکردنەوە هەیە. خوێنەری سادە ناتوانێت پەڕەکە بکاتەوە.</string>
+    <string name="static_web_dns_failed">ماڵپەڕەکە نەدۆزرایەوە. ناونیشان و ئینتەرنێتەکەت بپشکنە.</string>
+    <string name="static_web_timeout">ماڵپەڕەکە لە کاتی دیاریکراودا وەڵامی نەدایەوە. دواتر هەوڵ بدەرەوە.</string>
     <string name="static_web_summary">%1$s\nوێنە: %2$d • بەستەر: %3$d</string>
     <string name="static_web_no_images">هیچ وێنەیەک لەم پەڕەیە نەدۆزرایەوە. بەستەرێک هەڵبژێرە بۆ کردنەوەی چەپتەر.</string>
     <string name="static_web_ready">بەستەرێک هەڵبژێرە یان وێنە دۆزراوەکان وەربگێڕە. هەموویان هەڵبژێردراون؛ دەتوانیت وێنە نەخوازراوەکان لاببەیت.</string>

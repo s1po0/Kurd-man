@@ -50,6 +50,11 @@ public class StaticWebReaderActivityTest {
             return super.fetchPage(url,cancel);
         }
     }
+    public static class DeniedReader extends FakeReader {
+        @Override StaticWebPage fetchPage(String url,PinnedHttpsClient.Cancellation cancel)throws IOException {
+            throw new PinnedHttpsClient.HttpStatusException(403);
+        }
+    }
     public static class ChapterReader extends FakeReader {
         volatile List<String> captured;
         @Override StaticWebPage fetchPage(String url,PinnedHttpsClient.Cancellation cancel)throws IOException {
@@ -106,6 +111,15 @@ public class StaticWebReaderActivityTest {
             Button translate=activity.findViewById(R.id.webReaderTranslate);assertTrue(translate.isEnabled());translate.performClick();waitFor(activity::isFinishing);
             android.content.Intent result=Shadows.shadowOf(activity).getResultIntent();assertNotNull(result);
             assertEquals(1,result.getStringArrayListExtra(WebReaderActivity.EXTRA_FILES).size());
+        }finally{controller.pause().stop().destroy();}
+    }
+    @Test public void siteRefusalShowsAccurateStatusAndRetainsAddress()throws Exception {
+        android.content.Intent input=new android.content.Intent().putExtra(StaticWebReaderActivity.EXTRA_START_URL,"https://example.org/denied");
+        org.robolectric.android.controller.ActivityController<DeniedReader> controller=Robolectric.buildActivity(DeniedReader.class,input).setup();
+        try{DeniedReader activity=controller.get();
+            waitFor(()->((android.widget.TextView)activity.findViewById(R.id.webReaderStatus)).getText().toString().equals(activity.getString(R.string.static_web_access_blocked)));
+            assertEquals("https://example.org/denied",((EditText)activity.findViewById(R.id.webReaderAddress)).getText().toString());
+            assertFalse(activity.findViewById(R.id.webReaderTranslate).isEnabled());
         }finally{controller.pause().stop().destroy();}
     }
     @Test public void failedInitialLoadKeepsAddressAndNeverOffersStaleImages()throws Exception {

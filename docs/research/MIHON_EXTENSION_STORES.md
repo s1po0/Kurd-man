@@ -242,6 +242,27 @@ exist privately in Mihon. The change does not access Mihon's private storage,
 does not launch extensions, and does not solve the owner's request for opening
 sources directly. Importing or installing a second APK alone is not a runtime.
 
+## Reported static-reader failure
+
+The owner's screenshot of 1.8.7 shows the static reader reporting a page-load
+failure with an empty address field; it does not identify the selected site.
+The reader set the address only after a successful load. The follow-up keeps
+failed URLs visible and disables stale previously selected page images after a
+failed or cancelled navigation. On failed navigation, Back can restore the
+previous successfully loaded page. Editing the address also disables capture
+until the displayed page matches it.
+
+As a lead only (the owner's earlier screenshot showed an Asura Scans source),
+GitHub-hosted run `46149931144` checked the fixed public `asurascans.com`
+homepage without an emulator. The exact static transport rejected its response
+and an independent curl probe saw HTTP 403. This is not evidence that the
+owner's phone saw 403 or that Asura was the site in the later screenshot.
+A diagnostic 403 does not justify disabling network guardrails or claiming a
+site works. A later change surfaces numeric access refusal without displaying
+server-supplied error text. JavaScript, site verification and actual compatible
+extension execution remain unsupported; no source-to-chapter translation on
+this site has been established.
+
 ## Remaining acceptance gates
 
 - Review a compatible Mihon source API and host dependency/license strategy;

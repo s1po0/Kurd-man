@@ -116,14 +116,25 @@ public class StaticWebReaderActivity extends AppCompatActivity {
         // under the failed URL: that could translate the wrong chapter.
         address.setText(url);loadingPage=true;
         int token=begin(R.string.web_loading,PAGE_DEADLINE_MS);PinnedHttpsClient.Cancellation signal=cancellation;
-        try{WORKER.execute(()->{StaticWebPage result=null;try{result=fetchPage(url,signal);}catch(Exception ignored){}final StaticWebPage fetched=result;
-            handler.post(()->{if(!active(token))return;end();if(fetched==null){failedPage();return;}loadingPage=false;
+        try{WORKER.execute(()->{StaticWebPage result=null;int reason=R.string.web_error;
+            try{result=fetchPage(url,signal);}catch(Exception failure){reason=pageError(failure);}
+            final StaticWebPage fetched=result;final int error=reason;
+            handler.post(()->{if(!active(token))return;end();if(fetched==null){failedPage();status.setText(error);return;}loadingPage=false;
                 while(history.size()>position+1)history.remove(history.size()-1);history.add(fetched);if(history.size()>50)history.remove(0);position=history.size()-1;showPage(fetched);
             });});}catch(RejectedExecutionException unavailable){end();failedPage();}
     }
     private void failedPage(){
         loadingPage=false;page=null;links.clear();selected=new boolean[0];summary.setText("");
         status.setText(R.string.web_error);adapter.notifyDataSetChanged();updateButtons();
+    }
+    private static int pageError(Exception failure){
+        if(failure instanceof PinnedHttpsClient.HttpStatusException){
+            int code=((PinnedHttpsClient.HttpStatusException)failure).status;
+            if(code==401||code==403||code==429)return R.string.static_web_access_blocked;
+        }
+        if(failure instanceof java.net.UnknownHostException)return R.string.static_web_dns_failed;
+        if(failure instanceof java.net.SocketTimeoutException)return R.string.static_web_timeout;
+        return R.string.web_error;
     }
     private void preview(String url,int number){
         if(busy)return;int token=begin(R.string.web_image_loading,PAGE_DEADLINE_MS);PinnedHttpsClient.Cancellation signal=cancellation;
