@@ -86,7 +86,9 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
                 return text;
             }
         };
-        list.setAdapter(adapter);list.setOnItemClickListener((p,v,pos,id)->{Item item=items.get(pos);if(!loading&&item.row!=null)showDetails(item.row);});
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((p,v,pos,id)->{Item item=items.get(pos);if(!loading&&item.row!=null)openBrowserSite(item.row.catalogEntry);});
+        list.setOnItemLongClickListener((p,v,pos,id)->{Item item=items.get(pos);if(loading||item.row==null)return false;showDetails(item.row);return true;});
         root.addView(list,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);KoorixDesign.apply(this,root);load();
     }
     private String warning(int code){
@@ -150,6 +152,28 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
         if(row.catalogEntry!=null&&!row.catalogEntry.sources.isEmpty())
             dialog.setNeutralButton(R.string.ext_open_site,(d,w)->chooseStaticSite(row.catalogEntry));
         dialog.show();
+    }
+    private void openBrowserSite(ExtensionStoreIndex.Entry entry){
+        List<ExtensionStoreIndex.Source> supported=new ArrayList<>();List<String> labels=new ArrayList<>();
+        if(entry!=null)for(ExtensionStoreIndex.Source source:entry.sources){
+            try{PinnedHttpsClient.checkedUrl(source.homeUrl);}catch(java.io.IOException invalid){continue;}
+            supported.add(source);labels.add(ExtensionInstalledInventory.safeLabel(source.name,"?")+" ("+ExtensionInstalledInventory.safeLabel(source.language,"?")+")");
+        }
+        if(supported.isEmpty()){status.setText(R.string.ext_site_unavailable);return;}
+        if(supported.size()==1){launchBrowser(supported.get(0).homeUrl);return;}
+        new AlertDialog.Builder(this).setTitle(R.string.ext_choose_browser_site).setItems(labels.toArray(new String[0]),(d,index)->launchBrowser(supported.get(index).homeUrl))
+                .setNegativeButton(R.string.ext_cancel,null).show();
+    }
+    private void launchBrowser(String url){
+        if(loading||isFinishing()||isDestroyed())return;
+        // This hands navigation to the user's browser, not Koorix's network
+        // guard: no claim about browser redirects, private-network isolation,
+        // automatic translation or extension execution is made here.
+        try{
+            PinnedHttpsClient.checkedUrl(url);
+            Intent intent=Intent.makeMainSelectorActivity(Intent.ACTION_MAIN,Intent.CATEGORY_APP_BROWSER);
+            intent.setData(Uri.parse(url));startActivity(intent);
+        }catch(java.io.IOException|RuntimeException unavailable){status.setText(R.string.ext_browser_unavailable);}
     }
     private void chooseStaticSite(ExtensionStoreIndex.Entry entry){
         List<ExtensionStoreIndex.Source> supported=new ArrayList<>();List<String> labels=new ArrayList<>();

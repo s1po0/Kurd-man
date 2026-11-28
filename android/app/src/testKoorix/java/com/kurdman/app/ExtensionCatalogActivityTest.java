@@ -40,6 +40,22 @@ public class ExtensionCatalogActivityTest {
             return Collections.singletonList(new ExtensionLibrarySections.Installed("org.example.available","org.example.available",false,true));
         }
     }
+    public static class SingleSite extends FakeCatalog {
+        @Override List<ExtensionLibrarySections.Installed> scanInstalled(PackageManager pm){return Collections.emptyList();}
+        String homeUrl(){return "https://example.org";}
+        @Override ExtensionStoreIndex fetchCatalog() throws java.io.IOException {
+            byte[] source=ExtensionStoreIndexTest.join(ExtensionStoreIndexTest.number(1,42),ExtensionStoreIndexTest.text(2,"A site"),
+                    ExtensionStoreIndexTest.text(3,"en"),ExtensionStoreIndexTest.text(4,homeUrl()));
+            byte[] entry=ExtensionStoreIndexTest.join(ExtensionStoreIndexTest.text(1,"Example"),ExtensionStoreIndexTest.text(2,"org.example.site"),
+                    ExtensionStoreIndexTest.field(3,ExtensionStoreIndexTest.text(1,"https://example.org/source.apk")),
+                    ExtensionStoreIndexTest.text(4,"1.6"),ExtensionStoreIndexTest.number(5,106001),ExtensionStoreIndexTest.text(6,"1.6.1"),
+                    ExtensionStoreIndexTest.number(7,1),ExtensionStoreIndexTest.field(8,source));
+            return ExtensionStoreIndex.parse(ExtensionStoreIndexTest.index(ExtensionStoreIndexTest.field(1,entry)));
+        }
+    }
+    public static class UnsafeSite extends SingleSite {
+        @Override String homeUrl(){return "https://127.0.0.1/";}
+    }
     public static class StoreOffline extends FakeCatalog {
         @Override ExtensionStoreIndex fetchCatalog() throws java.io.IOException {throw new java.io.IOException("offline");}
     }
@@ -50,6 +66,9 @@ public class ExtensionCatalogActivityTest {
         long end=System.currentTimeMillis()+5000;
         while(list.getAdapter().getCount()!=count && System.currentTimeMillis()<end){Shadows.shadowOf(Looper.getMainLooper()).idle();Thread.sleep(10);}
         assertEquals(count,list.getAdapter().getCount());
+    }
+    private static void longPress(ListView list,int position){
+        assertTrue(list.getOnItemLongClickListener().onItemLongClick(list,list.getAdapter().getView(position,null,list),position,position));
     }
     @Test public void installedSectionPrecedesAvailableAndSearchKeepsItFirst()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
@@ -66,12 +85,43 @@ public class ExtensionCatalogActivityTest {
             assertEquals(activity.getString(R.string.ext_available),((TextView)a.getView(0,null,list)).getText().toString());
         }finally{controller.pause().stop().destroy();}
     }
+    @Test public void singleSiteOpensActualBrowserWithoutInstallerOrExtraDialog()throws Exception {
+        org.robolectric.android.controller.ActivityController<SingleSite> controller=Robolectric.buildActivity(SingleSite.class).setup();
+        try{SingleSite activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
+            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            android.content.Intent intent=Shadows.shadowOf(activity).getNextStartedActivity();assertNotNull(intent);
+            assertEquals("https://example.org",intent.getDataString());
+            assertNotNull(intent.getSelector());
+            assertTrue(intent.getSelector().hasCategory(android.content.Intent.CATEGORY_APP_BROWSER));
+            assertNull(intent.getComponent());
+        }finally{controller.pause().stop().destroy();}
+    }
+    @Test public void multipleSitesOfferChoiceThenOpenBrowser()throws Exception {
+        org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
+        try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
+            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            androidx.appcompat.app.AlertDialog dialog=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            assertEquals(2,dialog.getListView().getCount());
+            dialog.getListView().performItemClick(dialog.getListView().getAdapter().getView(0,null,dialog.getListView()),0,0);
+            android.content.Intent intent=Shadows.shadowOf(activity).getNextStartedActivity();assertNotNull(intent);
+            assertEquals("https://example.org",intent.getDataString());
+            assertTrue(intent.getSelector().hasCategory(android.content.Intent.CATEGORY_APP_BROWSER));
+        }finally{controller.pause().stop().destroy();}
+    }
+    @Test public void unsafeOrUnavailableSiteDoesNotLaunchAnIntent()throws Exception {
+        org.robolectric.android.controller.ActivityController<UnsafeSite> controller=Robolectric.buildActivity(UnsafeSite.class).setup();
+        try{UnsafeSite activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
+            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            assertNull(Shadows.shadowOf(activity).getNextStartedActivity());
+            assertEquals(activity.getString(R.string.ext_site_unavailable),((TextView)activity.findViewById(R.id.extensionCatalogStatus)).getText().toString());
+        }finally{controller.pause().stop().destroy();}
+    }
     @Test public void importedArchiveIsMarkedAndAppearsWithLocalEntries()throws Exception {
         org.robolectric.android.controller.ActivityController<ImportedArchive> controller=Robolectric.buildActivity(ImportedArchive.class).setup();
         try{ImportedArchive activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,3);
             ListAdapter a=list.getAdapter();assertEquals(activity.getString(R.string.ext_installed),((TextView)a.getView(0,null,list)).getText().toString());
             int importedPosition=-1;for(int i=1;i<a.getCount();i++)if(((TextView)a.getView(i,null,list)).getText().toString().contains(activity.getString(R.string.ext_imported_label)))importedPosition=i;
-            assertTrue(importedPosition>0);list.performItemClick(a.getView(importedPosition,null,list),importedPosition,importedPosition);
+            assertTrue(importedPosition>0);longPress(list,importedPosition);
             androidx.appcompat.app.AlertDialog dialog=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertTrue(((TextView)dialog.findViewById(android.R.id.message)).getText().toString().contains(activity.getString(R.string.ext_imported_details)));
             assertEquals(activity.getString(android.R.string.ok),dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().toString());
@@ -82,7 +132,7 @@ public class ExtensionCatalogActivityTest {
     @Test public void installedApkIsNotOfferedForDownloadAgain()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
         try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
-            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            longPress(list,1);
             androidx.appcompat.app.AlertDialog dialog=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertTrue(((TextView)dialog.findViewById(android.R.id.message)).getText().toString().contains(activity.getString(R.string.ext_details_local)));
             assertEquals(activity.getString(android.R.string.ok),dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().toString());
@@ -93,7 +143,7 @@ public class ExtensionCatalogActivityTest {
     @Test public void sourceWebsiteOpensOnlyStaticReaderWithoutRunningExtension()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
         try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
-            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            longPress(list,1);
             androidx.appcompat.app.AlertDialog details=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertEquals(activity.getString(R.string.ext_open_site),details.getButton(android.content.DialogInterface.BUTTON_NEUTRAL).getText().toString());
             details.getButton(android.content.DialogInterface.BUTTON_NEUTRAL).performClick();Shadows.shadowOf(Looper.getMainLooper()).idle();
@@ -112,7 +162,7 @@ public class ExtensionCatalogActivityTest {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
         try{
             FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,4);
-            list.performItemClick(list.getAdapter().getView(3,null,list),3,3);
+            longPress(list,3);
             androidx.appcompat.app.AlertDialog details=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertEquals(activity.getString(R.string.ext_prepare),details.getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().toString());
             details.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
@@ -138,7 +188,7 @@ public class ExtensionCatalogActivityTest {
             InventoryUnavailable activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,3);
             assertEquals(activity.getString(R.string.ext_inventory_unavailable),((TextView)activity.findViewById(R.id.extensionCatalogStatus)).getText().toString());
             assertEquals(activity.getString(R.string.ext_catalog_unknown),((TextView)list.getAdapter().getView(0,null,list)).getText().toString());
-            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            longPress(list,1);
             androidx.appcompat.app.AlertDialog details=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertEquals(activity.getString(android.R.string.ok),details.getButton(android.content.DialogInterface.BUTTON_POSITIVE).getText().toString());
         }finally{controller.pause().stop().destroy();}

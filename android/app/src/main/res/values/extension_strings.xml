@@ -3,7 +3,9 @@
     <string name="ext_open">کۆگای ئەکستەنشنەکان</string>
     <string name="ext_title">ئەکستەنشنەکان</string>
     <string name="ext_refresh">نوێکردنەوە</string>
-    <string name="ext_notice">دەتوانیت APK هەڵبژێریت بۆ دامەزراندن بە Android، بەڵام Koorix هێشتا ناتوانێت ئەکستەنشنەکان بەکاربهێنێت. دامەزراوەکان و APKی بەدەستی زیادکراو دەبینرێن؛ تایبەتەکانی Mihon نادیارن.</string>
+    <string name="ext_notice">بۆ کردنەوەی ماڵپەڕ لە وێبگەڕدا، سەرچاوەکە دابگرە؛ Koorix پەڕەکانی وێبگەڕ وەرناگێڕێت. بۆ وردەکاری و خوێنەری سادە درێژەی دابگرە. ئەکستنشنە تایبەتەکانی Mihon لێرە نادیارن و کار ناکەن.</string>
+    <string name="ext_choose_browser_site">ماڵپەڕێک بۆ کردنەوە لە وێبگەڕ هەڵبژێرە</string>
+    <string name="ext_browser_unavailable">نەتوانرا وێبگەڕ بۆ ئەم ماڵپەڕە بکرێتەوە.</string>
     <string name="ext_search">گەڕان بە ناوی سایت یان ئەکستەنشن</string>
     <string name="ext_loading">لیستەکە بار دەکرێت…</string>
     <string name="ext_ready">دامەزراوەکان و فایلە زیادکراوەکان لە سەرەوەن؛ ئەمە بە مانای متمانەپێکراوبوون نییە.</string>

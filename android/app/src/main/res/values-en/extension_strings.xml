@@ -3,7 +3,9 @@
     <string name="ext_open">Extension catalog</string>
     <string name="ext_title">Extensions</string>
     <string name="ext_refresh">Refresh</string>
-    <string name="ext_notice">You can choose an APK for Android to install, but Koorix cannot use extensions yet. Installed apps and explicitly imported APKs are shown; Mihon private extensions are not visible.</string>
+    <string name="ext_notice">Tap a source to open its website in your browser; Koorix does not translate browser pages. Touch and hold for details and the simple reader. Mihon private extensions are not visible or run here.</string>
+    <string name="ext_choose_browser_site">Choose a website to open in your browser</string>
+    <string name="ext_browser_unavailable">Could not open a browser for this website.</string>
     <string name="ext_search">Search sites or extensions</string>
     <string name="ext_loading">Loading catalog…</string>
     <string name="ext_ready">Installed apps and imported APKs appear first; neither means trusted.</string>
