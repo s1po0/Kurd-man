@@ -3,7 +3,7 @@
     <string name="ext_open">Extension catalog</string>
     <string name="ext_title">Extensions</string>
     <string name="ext_refresh">Refresh</string>
-    <string name="ext_notice">Tap a source to open its website in your browser; Koorix does not translate browser pages. Touch and hold for details and the simple reader. Mihon private extensions are not visible or run here.</string>
+    <string name="ext_notice">My extensions open in the simple reader: choose links and images to translate. Only supported static pages work; extension code does not run. Mihon private extensions are not visible. Other sources open in your browser.</string>
     <string name="ext_choose_browser_site">Choose a website to open in your browser</string>
     <string name="ext_browser_unavailable">Could not open a browser for this website.</string>
     <string name="ext_search">Search sites or extensions</string>

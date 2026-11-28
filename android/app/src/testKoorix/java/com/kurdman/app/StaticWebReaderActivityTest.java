@@ -44,6 +44,20 @@ public class StaticWebReaderActivityTest {
             return new StaticWebImport.Result(session,Collections.singletonList(file),0);
         }
     }
+    public static class ChapterReader extends FakeReader {
+        volatile List<String> captured;
+        @Override StaticWebPage fetchPage(String url,PinnedHttpsClient.Cancellation cancel)throws IOException {
+            String html;
+            if(url.endsWith("/source"))html="<title>Source</title><a href='/title'>A manhwa</a>";
+            else if(url.endsWith("/title"))html="<title>A manhwa</title><a href='/chapter'>Chapter 1</a>";
+            else if(url.endsWith("/chapter"))html="<title>Chapter 1</title><img src='/page1.png'><img src='/page2.png'>";
+            else throw new IOException("Unknown fixture");
+            return StaticWebPage.parse(url,"text/html",html.getBytes(StandardCharsets.UTF_8));
+        }
+        @Override StaticWebImport.Result fetchImages(List<String> images,File cache,PinnedHttpsClient.Cancellation cancel,StaticWebImport.Progress progress)throws IOException {
+            captured=new java.util.ArrayList<>(images);return super.fetchImages(images,cache,cancel,progress);
+        }
+    }
     public static class SlowPreview extends FakeReader {
         final java.util.concurrent.CountDownLatch started=new java.util.concurrent.CountDownLatch(1), release=new java.util.concurrent.CountDownLatch(1);
         volatile android.graphics.Bitmap lateBitmap;
@@ -86,6 +100,22 @@ public class StaticWebReaderActivityTest {
             Button translate=activity.findViewById(R.id.webReaderTranslate);assertTrue(translate.isEnabled());translate.performClick();waitFor(activity::isFinishing);
             android.content.Intent result=Shadows.shadowOf(activity).getResultIntent();assertNotNull(result);
             assertEquals(1,result.getStringArrayListExtra(WebReaderActivity.EXTRA_FILES).size());
+        }finally{controller.pause().stop().destroy();}
+    }
+    @Test public void chooseSyntheticTitleChapterAndPagesForTranslation()throws Exception {
+        android.content.Intent input=new android.content.Intent().putExtra(StaticWebReaderActivity.EXTRA_START_URL,"https://example.org/source");
+        org.robolectric.android.controller.ActivityController<ChapterReader> controller=Robolectric.buildActivity(ChapterReader.class,input).setup();
+        try{ChapterReader activity=controller.get();ListView list=activity.findViewById(R.id.staticWebLinks);EditText address=activity.findViewById(R.id.webReaderAddress);
+            waitFor(()->address.getText().toString().endsWith("/source")&&list.getAdapter().getCount()==1);
+            list.performItemClick(list.getAdapter().getView(0,null,list),0,0);
+            waitFor(()->address.getText().toString().endsWith("/title"));
+            list.performItemClick(list.getAdapter().getView(0,null,list),0,0);
+            waitFor(()->address.getText().toString().endsWith("/chapter")&&list.getAdapter().getCount()==2);
+            android.widget.CheckBox first=list.getAdapter().getView(0,null,list).findViewById(R.id.staticWebImageSelect);
+            assertTrue(first.isChecked());first.setChecked(false);
+            activity.findViewById(R.id.webReaderTranslate).performClick();waitFor(activity::isFinishing);
+            assertEquals(Collections.singletonList("https://example.org/page2.png"),activity.captured);
+            assertEquals(1,Shadows.shadowOf(activity).getResultIntent().getStringArrayListExtra(WebReaderActivity.EXTRA_FILES).size());
         }finally{controller.pause().stop().destroy();}
     }
     @Test public void stopDiscardsLateImportWithoutReturningIt()throws Exception {

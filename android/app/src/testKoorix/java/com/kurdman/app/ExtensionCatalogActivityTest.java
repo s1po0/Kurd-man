@@ -53,6 +53,11 @@ public class ExtensionCatalogActivityTest {
             return ExtensionStoreIndex.parse(ExtensionStoreIndexTest.index(ExtensionStoreIndexTest.field(1,entry)));
         }
     }
+    public static class SingleLocalSite extends SingleSite {
+        @Override List<ExtensionLibrarySections.Installed> scanInstalled(PackageManager pm){
+            return Collections.singletonList(new ExtensionLibrarySections.Installed("org.example.site","My site"));
+        }
+    }
     public static class UnsafeSite extends SingleSite {
         @Override String homeUrl(){return "https://127.0.0.1/";}
     }
@@ -106,9 +111,22 @@ public class ExtensionCatalogActivityTest {
             assertNull(intent.getComponent());
         }finally{controller.pause().stop().destroy();}
     }
+    @Test public void localSingleSiteOpensReaderAndReturnsChosenImages()throws Exception {
+        org.robolectric.android.controller.ActivityController<SingleLocalSite> controller=Robolectric.buildActivity(SingleLocalSite.class).setup();
+        try{SingleLocalSite activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
+            list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
+            org.robolectric.shadows.ShadowActivity.IntentForResult launch=Shadows.shadowOf(activity).getNextStartedActivityForResult();assertNotNull(launch);
+            assertEquals(StaticWebReaderActivity.class.getName(),launch.intent.getComponent().getClassName());
+            assertEquals("https://example.org",launch.intent.getStringExtra(StaticWebReaderActivity.EXTRA_START_URL));
+            android.content.Intent result=new android.content.Intent().putStringArrayListExtra(WebReaderActivity.EXTRA_FILES,new java.util.ArrayList<>(Collections.singletonList("/synthetic")));
+            assertTrue(activity.getActivityResultRegistry().dispatchResult(launch.requestCode,android.app.Activity.RESULT_OK,result));
+            assertTrue(activity.isFinishing());assertEquals(result,Shadows.shadowOf(activity).getResultIntent());
+        }finally{controller.pause().stop().destroy();}
+    }
     @Test public void multipleSitesOfferChoiceThenOpenBrowser()throws Exception {
         org.robolectric.android.controller.ActivityController<FakeCatalog> controller=Robolectric.buildActivity(FakeCatalog.class).setup();
         try{FakeCatalog activity=controller.get();ListView list=activity.findViewById(R.id.extensionCatalogList);awaitItems(list,2);
+            activity.findViewById(R.id.extensionOtherTab).performClick();
             list.performItemClick(list.getAdapter().getView(1,null,list),1,1);
             androidx.appcompat.app.AlertDialog dialog=(androidx.appcompat.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();
             assertEquals(2,dialog.getListView().getCount());

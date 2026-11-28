@@ -3,7 +3,7 @@
     <string name="ext_open">كتالوج الإضافات</string>
     <string name="ext_title">الإضافات</string>
     <string name="ext_refresh">تحديث</string>
-    <string name="ext_notice">اضغط على المصدر لفتح موقعه في المتصفح؛ لا يترجم Koorix صفحات المتصفح. اضغط مطولاً للتفاصيل والقارئ البسيط. إضافات Mihon الخاصة لا تظهر ولا تعمل هنا.</string>
+    <string name="ext_notice">تفتح إضافاتي في القارئ البسيط؛ اختر روابط وصور الصفحات الثابتة المدعومة للترجمة. الإضافة نفسها لا تعمل، وإضافات Mihon الخاصة غير مرئية. تُفتح المصادر الأخرى في المتصفح.</string>
     <string name="ext_choose_browser_site">اختر موقعاً لفتحه في المتصفح</string>
     <string name="ext_browser_unavailable">تعذر فتح متصفح لهذا الموقع.</string>
     <string name="ext_search">البحث عن المواقع أو الإضافات</string>

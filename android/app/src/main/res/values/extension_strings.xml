@@ -3,7 +3,7 @@
     <string name="ext_open">کۆگای ئەکستەنشنەکان</string>
     <string name="ext_title">ئەکستەنشنەکان</string>
     <string name="ext_refresh">نوێکردنەوە</string>
-    <string name="ext_notice">بۆ کردنەوەی ماڵپەڕ لە وێبگەڕدا، سەرچاوەکە دابگرە؛ Koorix پەڕەکانی وێبگەڕ وەرناگێڕێت. بۆ وردەکاری و خوێنەری سادە درێژەی دابگرە. ئەکستنشنە تایبەتەکانی Mihon لێرە نادیارن و کار ناکەن.</string>
+    <string name="ext_notice">لە ئەکستنشنەکانم، بەستەر و وێنەی پەڕە سادەکان بۆ وەرگێڕان هەڵبژێرە. خودی ئەکستنشن کار ناکات؛ تایبەتی Mihon نادیارە. سەرچاوەکانی تر لە وێبگەڕ دەکرێنەوە.</string>
     <string name="ext_choose_browser_site">ماڵپەڕێک بۆ کردنەوە لە وێبگەڕ هەڵبژێرە</string>
     <string name="ext_browser_unavailable">نەتوانرا وێبگەڕ بۆ ئەم ماڵپەڕە بکرێتەوە.</string>
     <string name="ext_search">گەڕان بە ناوی سایت یان ئەکستەنشن</string>

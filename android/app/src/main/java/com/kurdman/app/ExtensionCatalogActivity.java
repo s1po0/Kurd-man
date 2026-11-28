@@ -93,7 +93,9 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
             }
         };
         list.setAdapter(adapter);
-        list.setOnItemClickListener((p,v,pos,id)->{Item item=items.get(pos);if(!loading&&item.row!=null)openBrowserSite(item.row.catalogEntry);});
+        list.setOnItemClickListener((p,v,pos,id)->{Item item=items.get(pos);if(!loading&&item.row!=null){
+            if(showLocal)chooseStaticSite(item.row.catalogEntry);else openBrowserSite(item.row.catalogEntry);
+        }});
         list.setOnItemLongClickListener((p,v,pos,id)->{Item item=items.get(pos);if(loading||item.row==null)return false;showDetails(item.row);return true;});
         root.addView(list,new LinearLayout.LayoutParams(-1,0,1));setContentView(root);KoorixDesign.apply(this,root);load();
     }
@@ -191,15 +193,18 @@ public class ExtensionCatalogActivity extends AppCompatActivity {
     }
     private void chooseStaticSite(ExtensionStoreIndex.Entry entry){
         List<ExtensionStoreIndex.Source> supported=new ArrayList<>();List<String> labels=new ArrayList<>();
-        for(ExtensionStoreIndex.Source source:entry.sources){
+        if(entry!=null)for(ExtensionStoreIndex.Source source:entry.sources){
             try{PinnedHttpsClient.checkedUrl(source.homeUrl);}catch(java.io.IOException invalid){continue;}
             supported.add(source);labels.add(ExtensionInstalledInventory.safeLabel(source.name,"?")+" ("+ExtensionInstalledInventory.safeLabel(source.language,"?")+")");
         }
         if(supported.isEmpty()){status.setText(R.string.ext_site_unavailable);return;}
-        new AlertDialog.Builder(this).setTitle(R.string.ext_choose_site).setItems(labels.toArray(new String[0]),(d,index)->{
-            if(loading||isFinishing()||isDestroyed())return;
-            reader.launch(new Intent(this,StaticWebReaderActivity.class).putExtra(StaticWebReaderActivity.EXTRA_START_URL,supported.get(index).homeUrl));
-        }).setNegativeButton(R.string.ext_cancel,null).show();
+        if(supported.size()==1){openStaticSite(supported.get(0).homeUrl);return;}
+        new AlertDialog.Builder(this).setTitle(R.string.ext_choose_site).setItems(labels.toArray(new String[0]),(d,index)->openStaticSite(supported.get(index).homeUrl))
+                .setNegativeButton(R.string.ext_cancel,null).show();
+    }
+    private void openStaticSite(String url){
+        if(loading||isFinishing()||isDestroyed())return;
+        reader.launch(new Intent(this,StaticWebReaderActivity.class).putExtra(StaticWebReaderActivity.EXTRA_START_URL,url));
     }
     private void confirmSigner(ExtensionStoreIndex.Entry entry,String signer){
         if(loading||isFinishing()||isDestroyed())return;
