@@ -45,7 +45,7 @@ public class StaticWebReaderActivity extends AppCompatActivity {
     private final List<StaticWebPage.Link> links=new ArrayList<>();
     private EditText address;private TextView status,summary;private Button go,back,forward,translate,stop;private BaseAdapter adapter;
     private StaticWebPage page;private PinnedHttpsClient.Cancellation cancellation;private Runnable deadline;
-    private int generation,position=-1;private boolean busy;private boolean[] selected=new boolean[0];
+    private int generation,position=-1;private boolean busy,loadingPage;private boolean[] selected=new boolean[0];
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(getColor(R.color.page));
@@ -82,16 +82,21 @@ public class StaticWebReaderActivity extends AppCompatActivity {
         };
         list.setAdapter(adapter);list.setOnItemClickListener((parent,view,index,id)->{if(!busy&&index<links.size())load(links.get(index).url);});root.addView(list,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout actions=new LinearLayout(this);translate=button(R.string.web_translate);translate.setId(R.id.webReaderTranslate);KoorixDesign.primary(translate,true);translate.setOnClickListener(v->capture());actions.addView(translate,new LinearLayout.LayoutParams(0,-2,1));
-        stop=button(R.string.web_stop);stop.setId(R.id.webReaderStop);stop.setOnClickListener(v->cancel(R.string.web_hint));actions.addView(stop);root.addView(actions);setContentView(root);KoorixDesign.apply(this,root);updateButtons();
+        stop=button(R.string.web_stop);stop.setId(R.id.webReaderStop);stop.setOnClickListener(v->cancel(R.string.web_hint));actions.addView(stop);root.addView(actions);
+        address.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){updateButtons();}public void afterTextChanged(android.text.Editable e){}
+        });
+        setContentView(root);KoorixDesign.apply(this,root);updateButtons();
         String start=getIntent()==null?null:getIntent().getStringExtra(EXTRA_START_URL);
         if(start!=null){try{PinnedHttpsClient.checkedUrl(start);load(start);}catch(IOException bad){status.setText(R.string.web_invalid);}}
     }
     private Button button(int id){Button b=new Button(this,null,0);b.setText(id);b.setTypeface(KoorixDesign.font(this,true));b.setGravity(Gravity.CENTER);int pad=KoorixDesign.dp(this,8);b.setPadding(pad,0,pad,0);KoorixDesign.primary(b,false);b.setMinHeight(KoorixDesign.dp(this,48));return b;}
     private void updateButtons(){boolean any=false;for(boolean value:selected)any|=value;
-        go.setEnabled(!busy);back.setEnabled(!busy&&position>0);forward.setEnabled(!busy&&position>=0&&position<history.size()-1);translate.setEnabled(!busy&&any);stop.setEnabled(busy);}
+        boolean current=page!=null&&page.url.equals(address.getText().toString().trim());
+        go.setEnabled(!busy);back.setEnabled(!busy&&(position>0||(page==null&&position>=0)));forward.setEnabled(!busy&&page!=null&&position>=0&&position<history.size()-1);translate.setEnabled(!busy&&any&&current);stop.setEnabled(busy);}
     private void open(){if(busy)return;String text=address.getText().toString().trim();if(text.isEmpty())return;
         String value=text.startsWith("https://")?text:text.contains("://")?"":!text.contains(" ")&&text.contains(".")?"https://"+text:"https://www.google.com/search?q="+Uri.encode(text);
-        try{PinnedHttpsClient.checkedUrl(value);}catch(IOException bad){status.setText(R.string.web_invalid);return;}
+        try{PinnedHttpsClient.checkedUrl(value);}catch(IOException bad){failedPage();status.setText(R.string.web_invalid);return;}
         android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.hideSoftInputFromWindow(address.getWindowToken(),0);address.clearFocus();load(value);
     }
     StaticWebPage fetchPage(String url,PinnedHttpsClient.Cancellation cancel)throws IOException{return new StaticWebTransport().page(url,cancel);}
@@ -103,13 +108,22 @@ public class StaticWebReaderActivity extends AppCompatActivity {
     }
     private boolean active(int token){return busy&&generation==token&&!isFinishing()&&!isDestroyed();}
     private void end(){busy=false;if(deadline!=null)handler.removeCallbacks(deadline);deadline=null;cancellation=null;updateButtons();adapter.notifyDataSetChanged();}
-    private void cancel(int message){if(!busy)return;generation++;if(cancellation!=null)cancellation.cancel();end();status.setText(message);}
+    private void cancel(int message){if(!busy)return;generation++;if(cancellation!=null)cancellation.cancel();end();if(loadingPage)failedPage();status.setText(message);}
     private void load(String url){
-        if(busy)return;int token=begin(R.string.web_loading,PAGE_DEADLINE_MS);PinnedHttpsClient.Cancellation signal=cancellation;
+        if(busy)return;
+        // Show the requested URL even if the fetch fails, so the reader can
+        // retry or identify the site. Never leave old chapter images selected
+        // under the failed URL: that could translate the wrong chapter.
+        address.setText(url);loadingPage=true;
+        int token=begin(R.string.web_loading,PAGE_DEADLINE_MS);PinnedHttpsClient.Cancellation signal=cancellation;
         try{WORKER.execute(()->{StaticWebPage result=null;try{result=fetchPage(url,signal);}catch(Exception ignored){}final StaticWebPage fetched=result;
-            handler.post(()->{if(!active(token))return;end();if(fetched==null){status.setText(R.string.web_error);return;}
+            handler.post(()->{if(!active(token))return;end();if(fetched==null){failedPage();return;}loadingPage=false;
                 while(history.size()>position+1)history.remove(history.size()-1);history.add(fetched);if(history.size()>50)history.remove(0);position=history.size()-1;showPage(fetched);
-            });});}catch(RejectedExecutionException unavailable){end();status.setText(R.string.web_error);}
+            });});}catch(RejectedExecutionException unavailable){end();failedPage();}
+    }
+    private void failedPage(){
+        loadingPage=false;page=null;links.clear();selected=new boolean[0];summary.setText("");
+        status.setText(R.string.web_error);adapter.notifyDataSetChanged();updateButtons();
     }
     private void preview(String url,int number){
         if(busy)return;int token=begin(R.string.web_image_loading,PAGE_DEADLINE_MS);PinnedHttpsClient.Cancellation signal=cancellation;
@@ -125,9 +139,10 @@ public class StaticWebReaderActivity extends AppCompatActivity {
     private void showPage(StaticWebPage value){page=value;address.setText(value.url);links.clear();links.addAll(value.links);selected=new boolean[value.images.size()];java.util.Arrays.fill(selected,true);adapter.notifyDataSetChanged();
         summary.setText(getString(R.string.static_web_summary,value.title.isEmpty()?value.url:value.title,value.images.size(),value.links.size()));
         status.setText(value.truncated?R.string.web_capped:value.images.isEmpty()?R.string.static_web_no_images:R.string.static_web_ready);updateButtons();}
-    private void move(int delta){if(busy)return;int next=position+delta;if(next>=0&&next<history.size()){position=next;showPage(history.get(position));}}
+    private void move(int delta){if(busy)return;if(page==null&&delta<0&&position>=0){showPage(history.get(position));return;}
+        int next=position+delta;if(next>=0&&next<history.size()){position=next;showPage(history.get(position));}}
     private void capture(){
-        if(busy||page==null)return;final List<String> images=new ArrayList<>();for(int i=0;i<selected.length;i++)if(selected[i])images.add(page.images.get(i));
+        if(busy||page==null||!page.url.equals(address.getText().toString().trim()))return;final List<String> images=new ArrayList<>();for(int i=0;i<selected.length;i++)if(selected[i])images.add(page.images.get(i));
         if(images.isEmpty())return;final File cache=getApplicationContext().getCacheDir();
         int token=begin(R.string.web_discover,IMPORT_DEADLINE_MS);PinnedHttpsClient.Cancellation signal=cancellation;
         try{WORKER.execute(()->{StaticWebImport.Result result=null;try{result=fetchImages(images,cache,signal,(current,total)->handler.post(()->{if(active(token))status.setText(getString(R.string.web_capture,current,total));}));}catch(Exception ignored){}
@@ -141,5 +156,5 @@ public class StaticWebReaderActivity extends AppCompatActivity {
     }
     private static void discard(StaticWebImport.Result result,File cache){if(result!=null)try{result.discard(cache);}catch(IOException ignored){}}
     @Override protected void onDestroy(){cancel(R.string.web_hint);super.onDestroy();}
-    @Override public void onBackPressed(){if(busy){cancel(R.string.web_hint);return;}if(position>0){move(-1);return;}super.onBackPressed();}
+    @Override public void onBackPressed(){if(busy){cancel(R.string.web_hint);return;}if(position>0||(page==null&&position>=0)){move(-1);return;}super.onBackPressed();}
 }

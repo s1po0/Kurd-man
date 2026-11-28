@@ -202,6 +202,21 @@ jobs:
           java -cp "$JSOUP:$RUNNER_TEMP/koorix-static-probe" com.kurdman.app.StaticWebPublicProbe
           echo '::notice::Static public fixture checked; no Android/device, private-network isolation or translation quality acceptance'
 
+      - name: Diagnose fixed public Asura homepage without Android
+        if: contains(github.event.head_commit.message, '[asura-static-qa]')
+        run: |
+          mkdir -p "$RUNNER_TEMP/koorix-asura-probe"
+          JSOUP=$(find "$HOME/.gradle/caches/modules-2/files-2.1/org.jsoup/jsoup/1.18.3" -name 'jsoup-1.18.3.jar' -print -quit)
+          test -f "$JSOUP"
+          javac -cp "$JSOUP" -d "$RUNNER_TEMP/koorix-asura-probe" \
+            android/app/src/main/java/com/kurdman/app/PublicNetworkGuard.java \
+            android/app/src/main/java/com/kurdman/app/PinnedHttpsClient.java \
+            android/app/src/main/java/com/kurdman/app/StaticWebPage.java \
+            android/app/src/main/java/com/kurdman/app/StaticWebTransport.java \
+            tools/web-reader/AsuraStaticDiagnostic.java
+          java -cp "$JSOUP:$RUNNER_TEMP/koorix-asura-probe" com.kurdman.app.AsuraStaticDiagnostic | while IFS= read -r line; do echo "::notice::$line"; done
+          echo "::notice::ASURA_DIRECT_HTTP_STATUS=$(curl -sS -o /dev/null --max-time 25 -w '%{http_code}' https://asurascans.com/ || true)"
+
       - name: Save allowlisted synthetic native shape fixtures for inspection
         if: always() && steps.android_tests.outcome != 'skipped'
         env:

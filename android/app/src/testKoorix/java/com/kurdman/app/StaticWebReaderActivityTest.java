@@ -44,6 +44,12 @@ public class StaticWebReaderActivityTest {
             return new StaticWebImport.Result(session,Collections.singletonList(file),0);
         }
     }
+    public static class FailingReader extends FakeReader {
+        @Override StaticWebPage fetchPage(String url,PinnedHttpsClient.Cancellation cancel)throws IOException {
+            if(url.endsWith("/failed"))throw new IOException("Synthetic failure");
+            return super.fetchPage(url,cancel);
+        }
+    }
     public static class ChapterReader extends FakeReader {
         volatile List<String> captured;
         @Override StaticWebPage fetchPage(String url,PinnedHttpsClient.Cancellation cancel)throws IOException {
@@ -100,6 +106,29 @@ public class StaticWebReaderActivityTest {
             Button translate=activity.findViewById(R.id.webReaderTranslate);assertTrue(translate.isEnabled());translate.performClick();waitFor(activity::isFinishing);
             android.content.Intent result=Shadows.shadowOf(activity).getResultIntent();assertNotNull(result);
             assertEquals(1,result.getStringArrayListExtra(WebReaderActivity.EXTRA_FILES).size());
+        }finally{controller.pause().stop().destroy();}
+    }
+    @Test public void failedInitialLoadKeepsAddressAndNeverOffersStaleImages()throws Exception {
+        android.content.Intent input=new android.content.Intent().putExtra(StaticWebReaderActivity.EXTRA_START_URL,"https://example.org/failed");
+        org.robolectric.android.controller.ActivityController<FailingReader> controller=Robolectric.buildActivity(FailingReader.class,input).setup();
+        try{FailingReader activity=controller.get();EditText address=activity.findViewById(R.id.webReaderAddress);
+            waitFor(()->((android.widget.TextView)activity.findViewById(R.id.webReaderStatus)).getText().toString().equals(activity.getString(R.string.web_error)));
+            assertEquals("https://example.org/failed",address.getText().toString());
+            assertEquals(0,((ListView)activity.findViewById(R.id.staticWebLinks)).getAdapter().getCount());
+            assertFalse(activity.findViewById(R.id.webReaderTranslate).isEnabled());
+        }finally{controller.pause().stop().destroy();}
+    }
+    @Test public void failedNavigationNeverTranslatesPreviousChapterAndBackRestoresIt()throws Exception {
+        org.robolectric.android.controller.ActivityController<FailingReader> controller=Robolectric.buildActivity(FailingReader.class).setup();
+        try{FailingReader activity=controller.get();EditText address=activity.findViewById(R.id.webReaderAddress);ListView list=activity.findViewById(R.id.staticWebLinks);
+            address.setText("https://example.org/start");activity.findViewById(R.id.webReaderGo).performClick();
+            waitFor(()->activity.findViewById(R.id.webReaderTranslate).isEnabled());
+            address.setText("https://example.org/failed");assertFalse(activity.findViewById(R.id.webReaderTranslate).isEnabled());
+            activity.findViewById(R.id.webReaderGo).performClick();
+            waitFor(()->((android.widget.TextView)activity.findViewById(R.id.webReaderStatus)).getText().toString().equals(activity.getString(R.string.web_error)));
+            assertEquals("https://example.org/failed",address.getText().toString());assertEquals(0,list.getAdapter().getCount());
+            assertFalse(activity.findViewById(R.id.webReaderTranslate).isEnabled());activity.onBackPressed();
+            assertEquals("https://example.org/start",address.getText().toString());assertTrue(activity.findViewById(R.id.webReaderTranslate).isEnabled());
         }finally{controller.pause().stop().destroy();}
     }
     @Test public void chooseSyntheticTitleChapterAndPagesForTranslation()throws Exception {
