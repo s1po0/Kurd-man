@@ -318,6 +318,39 @@ jobs:
           python3 tools/emulator-tests/collect.py --repository "${{ github.repository }}" \
             --commit "${{ github.sha }}" --run "${{ github.run_id }}"
 
+      # Explicit owner request for the current regular APK without emulator.
+      # This is not a release or feature-acceptance gate: the user must be told
+      # extension execution and full web-reader security remain unfinished.
+      - name: Save requested unreleased regular APK for chat
+        if: contains(github.event.head_commit.message, '[owner-current-apk]') && contains(github.event.head_commit.message, '[no-android-emulator]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - "$APK_FILE" <<'PY'
+          import base64, json, sys
+          with open(sys.argv[1], 'rb') as source, open('/tmp/koorix-current-blob.json', 'w') as payload:
+              json.dump({'content': base64.b64encode(source.read()).decode(), 'encoding': 'base64'}, payload)
+          PY
+          BLOB_SHA=$(gh api -X POST "repos/${{ github.repository }}/git/blobs" --input /tmp/koorix-current-blob.json --jq .sha)
+          echo "::notice::OWNER_CURRENT_APK_BLOB=$BLOB_SHA"
+          echo "::notice::OWNER_CURRENT_APK_SHA256=$(sha256sum "$APK_FILE" | cut -d' ' -f1)"
+          echo "Unreleased regular APK; no extension execution or security acceptance." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Send requested unreleased regular APK to owner
+        if: contains(github.event.head_commit.message, '[owner-current-apk]') && contains(github.event.head_commit.message, '[no-android-emulator]')
+        env:
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ADMIN: ${{ secrets.TELEGRAM_ADMIN_ID }}
+        run: |
+          [ -n "$TOKEN" ] && [ -n "$ADMIN" ] && [ "$(stat -c%s "$APK_FILE")" -le 49000000 ] || exit 1
+          CAPTION="Koorix v$KOORIX_VERSION — دوو بەشی جیا بۆ ئەکستنشنە دامەزراوە دیارەکان و سەرچاوەکانی تر. ئەکستنشنە تایبەتەکانی Mihon و فایلە هەڵنەبژێردراوەکان نادیارن؛ خۆی ئەکستنشن کار ناکات. بە هەمان کلیلی v2، بەبێ ئیمولەیتەر. ئەپی پێشوو مەسڕەوە."
+          RESP=$(curl -fsS --connect-timeout 20 --max-time 180 \
+            --form-string "chat_id=$ADMIN" --form-string "caption=$CAPTION" \
+            --form "document=@$APK_FILE;filename=Koorix-v$KOORIX_VERSION.apk" \
+            "https://api.telegram.org/bot${TOKEN}/sendDocument")
+          printf '%s' "$RESP" | python3 -c 'import json,sys; r=json.load(sys.stdin); sys.exit(0 if r.get("ok") is True and r.get("result",{}).get("document") else 1)'
+          echo "::notice::Owner-requested incomplete regular APK acknowledged by Telegram"
+
       # Verification is allowed, but this unreleased browser candidate still
       # lacks the full live-comic and security acceptance documented below.
       # A green synthetic test is not permission to publish it.
